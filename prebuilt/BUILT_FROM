@@ -56,9 +56,9 @@
 # commit" -- only record a SHA reachable from `main`; a branch-tip SHA is a
 # ticking failure the moment its PR merges.
 
-built-from:   7e2cc690fd2dd92b74e562417e64e5f758aaca74
-image-sha256: df2f3b1d2776a6562167457fe7542ce5bdc328c565f899c18c9760a183a6131a
-raw-sha256:   4e12b147167b6efee8aa9e8f4c6397d08c2bf8bf75ea97cd6f3eea056d9cb446
+built-from:   fe7810069a5534973d1c41138bc6788f5aa91f94
+image-sha256: 044e8dad0d46897c93d607de4606bbaca2799957442ef2aeb986f649cc63c773
+raw-sha256:   a2a4c098c9149626690bc24742cd49052b7554d40153583ab8c7231beadeceaa
 
 # The GPE anti-rollback floor the NEWEST shipped artifact must clear.
 #
@@ -87,142 +87,14 @@ raw-sha256:   4e12b147167b6efee8aa9e8f4c6397d08c2bf8bf75ea97cd6f3eea056d9cb446
 # -- and the SBL would have taken the image and then refused to boot it, which
 # is permanent.
 #
-# FLASHING LOG -- bench unit E1M-AEN803 2026W36-0009: this file recorded it at
-# 0.254.37.0 when v0.9.2 (0.254.38.0) was cut, but a later bench record has it
-# at 0.254.42.0 since 2026-10-06 (#158).  The unit was not on any labgrid place
-# on 2026-11-05, so the stamp could not be read back.  v0.9.3 is wrapped at
-# 0.254.43.0 (file offset 0x24..0x28: 00 fe 2b 00 00), strictly above both
-# records.  v0.9.2 (0.254.38.0) must never be flashed onto 0009.  gpe-floor
-# below is the stamp of the newest shipped blob (v0.9.3).
-#
-# FLASHING LOG -- e1m-aen-evk-01 IS NOW AT 0.254.15.0 (measured 2026-09-15).
-#
-# That unit (module 2026W36-0003) was warm-programmed THREE TIMES that evening,
-# 0.254.2.0 -> 0.254.3.0 -> 0.254.4.0, the last streaming 1105668 bytes in
-# 17.778 s with PROGRAM_RC=0 and its report saved.  It then booted and answered
-# PING + GET_VERSION across 16 cold DPS-150 power cycles, each with both edges
-# verified.
-#
-# CONSEQUENCES, ALL PERMANENT FOR THAT UNIT:
-#   - it can never again boot the shipped v0.8.0 artifact (0.149.222.0), nor the
-#     0.254.0.0 set in cc3501e-release-0.254.0.0.  Both are rollbacks on it now.
-#   - 0.254.2.0 and 0.254.3.0 are ALSO rollbacks on it now -- each intermediate
-#     flash is spent the moment the next one lands.
-#   - any future image for it must be STRICTLY ABOVE 0.254.15.0.  A stamp chosen
-#     between 0.254.2.0 and 0.254.15.0 looks new against an older log entry and
-#     permanently bricks the part, which is why this entry is kept current rather
-#     than appended to.
-#
-#   - the RELEASED v0.9.0 blob (GPE 0.254.15.0, image-sha256 79c62f0d...) was
-#     programmed to this unit on 2026-09-15 at 14:25 over XDS110 L50015YR:
-#     PROGRAM_RC=0, 1108844 bytes in 17.589660825033206 s, wall 31.461015269 s,
-#     no -1141/SECAP reject and no retry.  The streamed
-#     content_primary_vendor_image.flashready.bin hashes to the published
-#     79c62f0d..., so the exact shipped bytes reached the part.  It then answered
-#     over the bridge: `alp companion ver` -> fw 0.9.0 (wire 4.0), `diag info` ->
-#     fw: 0x0900, reset: power-on (1), and `bench 25` -> 25 GET_VERSION ops,
-#     fails=0, alongside 6/6 PINGs.  So this unit now runs exactly what ships.
-#
-#     A WARNING FOR THE NEXT PERSON, because it cost a round here: the first
-#     post-flash check used examples/aen/aen-cc3501e-bringup and reported PING
-#     -5 twenty-five times and GET_VERSION -5 across three cold cycles, which
-#     reads exactly like the anti-rollback brick signature (streams clean, then
-#     a dead link).  It was a host-app artefact.  That example has no recorded
-#     working link against any 0.254.x image on this module.  Verify with the
-#     alp-console companion shell instead, and note that `bridge bring-up -> 0`
-#     proves nothing: cc3501e_reset() returns ALP_OK even when the GET_VERSION
-#     round trip never completes (alp-sdk chips/cc3501e/cc3501e_core.c:264-279).
-#     Two other things that look like evidence and are not: the XDS110 `query`
-#     image table is empty BY CONSTRUCTION (the stock query action request has
-#     every query_req_content field false, so it asks for nothing), and SWD
-#     DPIDR 0x4c013477 is the Alif E8's SW-DP, not the CC3501E's.
-#
-#   - it ran the RELEASED v0.8.0 blob (GPE 0.254.5.0, sha256 c67ad58a...) and
-#     that was validated on it, but LATER bench builds at 0.254.6.0 through
-#     0.254.15.0 have since superseded it, so that older artifact is now a ROLLBACK on this one unit
-#     and cannot be re-flashed here without a fresh cut.  The v0.8.0 run streamed
-#     1105668 bytes in 17.479 s with PROGRAM_RC=0 and answered across 16 cold
-#     power cycles, each edge verified electrically via the SW-DP rather than
-#     from telemetry.
-#
-#   - the 0.254.7.0 bench build (source 2956e31, raw sha256 0a49c794...,
-#     signed image sha256 9a7dd923...) streamed 1105668 bytes in 17.817 s with
-#     PROGRAM_RC=0 and non_recoverable_failure 0, and answered GET_VERSION on
-#     every one of about 50 later cold boots.  fw_version is 0x0800 on both
-#     0.254.6.0 and 0.254.7.0, so which image runs is inferred from behaviour,
-#     not read back.
-#
-#   - the 0.254.8.0 bench build (source aa05797, a merge of the #106, #107,
-#     station power-order and lease-window fix branches onto main; raw sha256
-#     12057d13..., signed image sha256 7143d41a...) streamed 1106308 bytes in
-#     17.592 s with PROGRAM_RC=0.  Bytes 0x24..0x28 of the streamed file read
-#     00 fe 08 00 00.  It answered GET_VERSION after every one of the later cold
-#     boots; that it is the running image is again inferred from behaviour (a
-#     non-zero WIFI_STATUS reason byte only this build publishes), not read back.
-#
-#   - the 0.254.9.0 bench build (source adde1ad: the same merge set with the
-#     station branch at adc8200; raw sha256 dc7ca590..., signed image sha256
-#     2bba44b7...) streamed with PROGRAM_RC=0.  Bytes 0x24..0x28 of the streamed
-#     file read 00 fe 09 00 00.  It answered GET_VERSION on every later cold
-#     boot; which image runs is again inferred, not read back.
-#
-#   - the 0.254.10.0 bench build (source 9b3bd75: station branch at 16af840,
-#     #106 branch at d3edd38; raw sha256 ac88b98e..., signed image sha256
-#     1dadb0db...) streamed with PROGRAM_RC=0.  Bytes 0x24..0x28 of the
-#     streamed file read 00 fe 0a 00 00.
-#
-#   - the 0.254.11.0 bench build (source 7283bc9: lease-window 118520b, #106
-#     d3edd38, SOCK_RECV retry-safe 1d46a91, station 3a9c61f; raw sha256
-#     816af849..., signed image sha256 a6b9834e..., 1106760 bytes) streamed
-#     over XDS110 L50015YR with PROGRAM_RC=0 at 2026-09-14 00:21:22 UTC.
-#     Bytes 0x24..0x28 of the streamed file read 00 fe 0b 00 00.  It answered
-#     GET_VERSION on every later cold boot; which image runs is again inferred
-#     from behaviour (reason-30 retry connect timings), not read back.
-#
-#   - the 0.254.12.0 bench build (source 30b4075: the run11 set plus
-#     SOCK_RECV retry-safe b1f22dc and station/retry dfecd38; raw sha256
-#     74ca4e15..., signed image sha256 7ed7bcac..., streamed file 1108072
-#     bytes) streamed over XDS110 L50015YR with PROGRAM_RC=0 at 2026-09-14
-#     04:47 UTC.  Bytes 0x24..0x28 of the streamed file read 00 fe 0c 00 00.
-#     fw_version is 0x0800 on both 0.254.11.0 and 0.254.12.0, so the stamp
-#     is not read back: treat the unit as AT LEAST 0.254.12.0.
-#
-#   - the 0.254.13.0 bench build (source 37d3338: main 5f25a2f plus
-#     fix/sock-eof-and-reset f64a397 and fix/connect-failure-reinit-gate
-#     82ed72c; raw sha256 e7f4f0e8..., signed image sha256 9b786e25...)
-#     streamed over XDS110 L50015YR with PROGRAM_RC=0 at 2026-09-14 07:48:59
-#     UTC.  Bytes 0x24..0x28 of the streamed file read 00 fe 0d 00 00.
-#     fw_version is unchanged, so the stamp is not read back: treat the unit
-#     as AT LEAST 0.254.13.0.
-#
-#   - the 0.254.14.0 bench build (source 37d3338 rebuilt from
-#     fix/spi-link-self-heal-task + fix/stale-deauth-reason-3, built with
-#     CC3501E_WEDGE_PROBE=1; raw sha256 94e3919d..., streamed file sha256
-#     a550720c..., 1110608 bytes) streamed over XDS110 L50015YR with
-#     PROGRAM_RC=0 on 2026-09-15 in 17.198 s.  Bytes 0x24..0x28 of the
-#     streamed file read 00 fe 0e 00 00.  THIS ONE IS IDENTIFIABLE ON THE
-#     PART: `alp companion diag loglevel 10` answers 0 (selector 10 exists
-#     only in a CC3501E_WEDGE_PROBE build), so the unit is KNOWN to be
-#     running it -- and that also means the unit currently holds a bench
-#     probe build that must never ship.  In such a build GET_DIAG_INFO's
-#     free_heap field carries the packed probe word, not heap.
-#
-# The gpe-floor BELOW is deliberately NOT raised to 0.254.2.0 yet, and the
-# distinction matters.  That number gates the SHIPPED BLOB: raising it without
-# re-wrapping turns check_prebuilt_kind.py red on v0.8.0, because 0.149.222.0 is
-# genuinely below it -- the same floor/re-wrap pairing the v0.6.0 and v0.8.0
-# entries in prebuilt/CHANGELOG.md record.  The two move together, in the
-# release-cut commit.
-#
-# What protects a BENCH OPERATOR is not this number but docs/full-erase-and-flash.md
-# step 2, which says to take the highest of the sets you programmed, your
-# flashing logs, and prebuilt/CHANGELOG.md.  This block is that flashing log.
-#
-# ALSO NOT A CEILING: a complete set stamped 0.254.0.0 exists on the bench host
-# (cc3501e-release-0.254.0.0, built 2026-08-19).  It is not a release and does
-# not move this floor -- but if it was ever programmed to a unit, that unit's
-# real floor is 0.254.0.0.
-gpe-floor:    0.254.43.0
+# FLASHING LOG -- bench unit E1M-AEN801 2026W36-0011 was flashed up to
+# 0.254.46.0 on 2026-12-08 (v0.9.3 at .43, a re-signed v0.9.2 at .44, a 4-wire
+# GPIO4 build at .45, the 3-wire build at .46); E1M-AEN803 2026W36-0009 is on
+# record at 0.254.42.0.  v0.9.4 is wrapped at 0.254.47.0 (file offset
+# 0x24..0x28: 00 fe 2f 00 00), strictly above every record, and was flashed onto
+# 2026W36-0011 itself, so that die is now at 0.254.47.0.  gpe-floor below is
+# the stamp of the newest shipped blob (v0.9.4).
+gpe-floor:    0.254.47.0
 
 # Later src/hal/ti commits verified not to change the RAW image -- see "WHAT
 # AN `inert:` LINE CLAIMS" above.  Evidence beside each line rebuilds and

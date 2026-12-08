@@ -7,6 +7,36 @@ dropped into this directory and named `cc3501e-vX.Y.Z.bin` (matching
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## v0.9.4
+
+GPE: `0.254.47.0`. Wire protocol: `4.0`. sha256
+`044e8dad0d46897c93d607de4606bbaca2799957442ef2aeb986f649cc63c773`.
+
+Built with the `ti` backend (TI `ticlang` 5.1.1 + SimpleLink Wi-Fi SDK
+10.10.01.08 + SysConfig 1.28.0 + Wi-Fi Toolbox 4.2.4) via
+`ti/build_ti.sh --wifi --ble`, then wrapped and signed per
+[`BUILD_RECIPE.md`](BUILD_RECIPE.md). Stage-1 raw sha256
+`a2a4c098c9149626690bc24742cd49052b7554d40153583ab8c7231beadeceaa`.
+
+### Fixed
+
+- **The bridge works on 2626-R2 modules as built.** On the R2 module the Alif
+  SPI1_SS0_C (P14_7) reaches the CC3501E on GPIO_4 through R58, not on the
+  GPIO_16 the firmware used, so a module without the r1 CS rework wire never
+  saw a chip-select and the host bring-up timed out on every earlier release.
+  The SPI0 peripheral cannot take GPIO_4 as its slave select, so CONFIG_SPI_0
+  now runs 3-wire with no CSN; the host's exact per-phase byte counts keep the
+  phases aligned. The GPIO proxy reserves pad 4 instead of 16.
+
+**Silicon.** E1M-AEN801 2026W36-0011 (clean 2626-R2), this exact blob, 2 of
+2 DPS cold boots: bring-up 0, PING on the first attempt, GET_VERSION v1024,
+`fw_version=0x0904`, 20-PING soak `ping_fail=0`, WIFI_SCAN 8-9 APs,
+BLE_ENABLE ok. Not yet run on an r1 unit with the CS rework wire.
+
+**GPE stamp.** `0.254.47.0`, strictly above every bench record (2026W36-0011
+was at `0.254.46.0`). Once a unit runs v0.9.4, every earlier release is a
+permanent rollback on it.
+
 ## v0.9.3
 
 GPE: `0.254.43.0`. Wire protocol: `4.0`. sha256
