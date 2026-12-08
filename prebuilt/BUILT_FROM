@@ -56,7 +56,7 @@
 # commit" -- only record a SHA reachable from `main`; a branch-tip SHA is a
 # ticking failure the moment its PR merges.
 
-built-from:   fe7810069a5534973d1c41138bc6788f5aa91f94
+built-from:   f8e1d04ffea6ad877e3c53247f68ad462ab2740d
 image-sha256: 044e8dad0d46897c93d607de4606bbaca2799957442ef2aeb986f649cc63c773
 raw-sha256:   a2a4c098c9149626690bc24742cd49052b7554d40153583ab8c7231beadeceaa
 
