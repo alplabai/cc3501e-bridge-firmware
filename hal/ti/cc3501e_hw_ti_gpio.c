@@ -43,14 +43,15 @@
 static bool gpio_pad_reserved(uint8_t pad)
 {
 	switch (pad) {
-	/* CONFIG_SPI_0 inter-chip bridge: CSN=16, SCLK=27, POCI=28, PICO=29. */
-	case 16u:
+	/* CONFIG_SPI_0 inter-chip bridge: SCLK=27, POCI=28, PICO=29 (3-wire), plus
+	 * GPIO4 = the pad the Alif SS0 lands on (2626-R2, via R58; also shared
+	 * with the Alif SD CMD net), kept away from the host GPIO proxy. */
+	case 4u:
 	case 27u:
 	case 28u:
 	case 29u:
 	/* GPIO17 (E1M IO16) = the bridge READY/host-IRQ line, firmware-owned (rev-1
-	 * host-IRQ wire: CC35 GPIO17 -> Alif P2_6; GPIO17 is not SPI0-CS-capable,
-	 * GPIO16 is the CS).  Reserve it so a host GPIO-proxy command can't clobber
+	 * host-IRQ wire: CC35 GPIO17 -> Alif P2_6; GPIO17 is not SPI0-CS-capable).  Reserve it so a host GPIO-proxy command can't clobber
 	 * the flow-control line. */
 	case 17u:
 	/* CONFIG_UART2_0 console glue: TX=5, RX=6. */
@@ -223,8 +224,8 @@ int cc3501e_hw_gpio_write(uint8_t pad, uint8_t level)
  * GPIO17PCTL.CTL reset 1h "Pull up"; Table 16-71 GPIO17CFG.OUTDIS reset 1h), so
  * an undriven line reads HIGH at the host -- "armed" -- through the whole of
  * boot.  ready_ensure_init() below stays as an idempotent guard.  Issue #17.
- * GPIO17 = the silicon-legal sibling of the SPI0 CS pair (it is not CS-capable,
- * GPIO16 is the CS); reserved from the host GPIO proxy in gpio_pad_reserved(). */
+ * GPIO17 is not SPI0-CS-capable; reserved from the host GPIO proxy in
+ * gpio_pad_reserved(). */
 #define CC3501E_READY_GPIO 17u
 
 static bool ready_inited;

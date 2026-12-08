@@ -21,7 +21,9 @@
  *   GPIO_27       WIFI_SPI0.SCK     P14_6  SPI1_SCLK_C   -> SCLK
  *   GPIO_28       WIFI_SPI0.MOSI    P14_5  SPI1_MOSI_C   -> CC3501E data IN  (PICO)
 	 *   GPIO_29       WIFI_SPI0.MISO    P14_4  SPI1_MISO_C   -> CC3501E data OUT (POCI)
-	 *   GPIO_16       WIFI_SPI0.CSN     P14_7  SPI1_SS0_C    -> hardware SS0
+	 *   GPIO_4        WIFI_SDIO.CMD     P14_7  SPI1_SS0_C    -> SS0 lands here (R58,
+	 *                                                         2626-R2); NOT used as CS
+	 *   GPIO_16       WIFI_GPIO16       (E1M IO17)           -> r1 CS rework target only
 	 *   GPIO_17       WIFI_SPI0.READY   P2_6                 -> phase-ready GPIO
  *
  * ============================ HARDWARE NOTE ============================
@@ -56,10 +58,15 @@
  * strength of this note.
  * ======================================================================
  *
-	 * Hardware-framed SPI: the Alif dwc-ssi master drives SS0 per protocol phase,
-	 * and GPIO17 reports READY once the slave has re-armed.  SysConfig must stay in
-	 * Four Pin CS Active Low mode so the TI SPI-peripheral driver observes a CSN
-	 * resource; do not revert this board file to Three Pin mode.
+	 * Framing: the Alif dwc-ssi master still drives SS0 per protocol phase, but on
+	 * 2626-R2 SS0 reaches the CC35 only on GPIO4 (WIFI_SDIO.CMD via R58), and the
+	 * SPI0 PERIPHERAL does not accept GPIO4 (SPI0_CS2) as its slave select: with
+	 * csnPin=GPIO4 no CSSEL value made the block react, while in 3-wire mode it
+	 * received a bit-banged byte exactly (bench, 2026-12-08).  SPI0 therefore runs
+	 * in Three Pin mode with no CSN; phases stay aligned because the host clocks an
+	 * exact byte count per phase.  GPIO16 (the old CSN) only ever worked on r1
+	 * units carrying a P14_7 -> GPIO16 rework wire (3-wire should work there too;
+	 * not yet bench-tested on an r1 unit).
  */
 
 /* ======== Kernel ======== */
@@ -70,15 +77,14 @@ var SPI  = scripting.addModule("/ti/drivers/SPI");
 var spi0 = SPI.addInstance();
 spi0.$name                = "CONFIG_SPI_0";
 /*
-	 * BENCH FIX 2026-06-17, kept for current hardware-SS0 framing: the CC35 SPI
-	 * *peripheral* needs its CS (ss_in_n) resource asserted to shift + drive POCI.
-	 * In Three Pin mode the driver still left a default CS0 on GPIO26 configured
-	 * as a floating input -> slave never selected -> POCI high-Z (scope: flat
-	 * ~1V), ping_ok=0. GPIO26 is ALSO the SoM's SDIO_MUX_EN (74LVC157 /E) so it
-	 * can't be used. Fix: route the CS resource to GPIO16, the CC35-side CSN net
-	 * paired with the Alif hardware SS0 transfer framing.
+	 * History: a 2026-06-17 bench note blamed Three Pin mode for a dead link (a
+	 * default CS0 left floating on GPIO26) and moved the CS to GPIO16.  On
+	 * 2026-12-08 Three Pin mode with no CSN passed 2 of 2 cold boots on a clean
+	 * 2626-R2 module (PING, GET_VERSION, 20-PING soak, WIFI_SCAN, BLE_ENABLE), and
+	 * csnPin=GPIO16 could not work there at all because GPIO16 is not wired to the
+	 * Alif.  GPIO26 is the SoM's SDIO_MUX_EN and must stay unclaimed.
  */
-spi0.mode                 = "Four Pin CS Active Low";
+spi0.mode                 = "Three Pin";  /* 2626-R2: the only Alif-SS0 route is GPIO4 (SPI0_CS2), which the SPI0 peripheral cannot use as its slave-select input (bench 2026-12-08); framing comes from the host per-phase byte counts */
 spi0.duplex               = "Full";       /* both data lines (RX requests + TX replies) */
 spi0.defaultTxBufferValue = "0xA5";       /* idle MISO = the 0xA5 SYNC marker (ALP_CC3501E_SYNC_IDLE) so the
                                            * slave drives 0xA5 even BETWEEN armed transfers (callback re-arm
@@ -91,7 +97,6 @@ spi0.defaultTxBufferValue = "0xA5";       /* idle MISO = the 0xA5 SYNC marker (A
 spi0.spi.sclkPin.$assign = "GPIO27";  /* <- Alif SCLK/P14_6 (correctly wired) */
 spi0.spi.picoPin.$assign = "GPIO29";  /* peripheral data IN  <- Alif MOSI/P14_5 via R62 (R2) */
 spi0.spi.pociPin.$assign = "GPIO28";  /* peripheral data OUT -> Alif MISO/P14_4 via R48 (R2) */
-spi0.spi.csnPin.$assign  = "GPIO16";  /* CSN resource paired with Alif SPI1_SS0_C; GPIO17 is READY. */
 
 /* host-DMA on channels 12/13 (SHIP-CRITICAL -- keep in sync with
  * cc3501e_aen_wifi.syscfg).  The transport opens the slave SPI_MODE_CALLBACK so
