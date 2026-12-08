@@ -25,7 +25,7 @@
  * -- see the board file for the MOSI/MISO assignment note.
  *
  * UNTOUCHABLE, and nothing in this file goes near it: the inter-chip bridge is
- * CONFIG_SPI_0 on GPIO_16/27/28/29, opened as a PERIPHERAL by
+ * CONFIG_SPI_0 on GPIO_27/28/29 (3-wire), opened as a PERIPHERAL by
  * transport_hw_ti_spi.c.  Separate SysConfig instance, separate pads, separate
  * DMA channels.  Breaking that link bricks the board's only control path.
  *

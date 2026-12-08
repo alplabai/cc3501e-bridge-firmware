@@ -15,7 +15,7 @@
  * RELEASE frees it.
  *
  * NOT THE BRIDGE.  The inter-chip link this firmware answers on is CC35
- * SPI0 (GPIO_27/28/29 + GPIO16), a SLAVE instance.  Nothing in this family
+ * SPI0 (GPIO_27/28/29, 3-wire), a SLAVE instance.  Nothing in this family
  * may reconfigure those pads.
  *
  * WHY ALL THREE ARE WORKER-ROUTED.  The GPIO proxy runs inline in the SPI0

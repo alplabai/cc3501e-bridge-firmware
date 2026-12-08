@@ -182,7 +182,7 @@ int cc3501e_hw_cam_enable(uint8_t which, uint8_t on);
  * CMD_SPI1_CONFIGURE / _TRANSFER / _RELEASE (0x55..0x57).
  *
  * NOT the inter-chip bridge.  That is CC35 SPI0 (SCK GPIO_27, MISO
- * GPIO_28, MOSI GPIO_29, CSN GPIO_16), configured as a SLAVE, and it is
+ * GPIO_28, MOSI GPIO_29, no CSN: 3-wire on 2626-R2), configured as a SLAVE, and it is
  * the link these very commands arrive over -- re-muxing one of those
  * pads bricks it.  Pads 15/31/32/33/34 belong to SPI1 for the same
  * reason 16/27/28/29 belong to SPI0: a GPIO-proxy write to one of them
