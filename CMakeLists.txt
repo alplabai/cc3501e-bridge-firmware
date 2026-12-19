@@ -205,12 +205,20 @@ target_include_directories(cc3501e-bridge PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/hal
     ${ALP_SDK_ROOT}/include)
 
+# Hard-float, the same ABI ti/build_ti.sh and ti/build_ti.ps1 build the shipped
+# image with.  Every SimpleLink Wi-Fi SDK 10.10.01.08 library that image links
+# (the lib/ticlang/m33f/ set, the Wi-Fi/BLE stacks, driverlib, FWU and the
+# ticlang runtime) is built Tag_ABI_VFP_args: VFP registers, Tag_FP_arch:
+# FPv5/FP-D16, so a soft-float build of these sources could never link against
+# them.  The FPU is enabled by the ticlang _c_int00 (CPACR CP10/CP11) before
+# main(); the FreeRTOS ARM_CM33_NTZ port saves s16-s31 on context switch.
+set(CC3501E_FPU_FLAGS -mcpu=cortex-m33 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard)
 target_compile_options(cc3501e-bridge PRIVATE
-    -mcpu=cortex-m33 -mthumb -mfloat-abi=soft
+    ${CC3501E_FPU_FLAGS}
     -ffunction-sections -fdata-sections
     -Wall -Wextra -Wshadow -Wpedantic)
 target_link_options(cc3501e-bridge PRIVATE
-    -mcpu=cortex-m33 -mthumb -mfloat-abi=soft
+    ${CC3501E_FPU_FLAGS}
     -Wl,--gc-sections -nostartfiles)
 
 if(CC3501E_HAL_BACKEND STREQUAL "ti")
