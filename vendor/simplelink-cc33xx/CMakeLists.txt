@@ -53,4 +53,5 @@ target_include_directories(simplelink_cc33xx PUBLIC ${SIMPLELINK_CC33XX_INCLUDES
 
 # The CC3501E application core is a Cortex-M33; keep the ABI consistent with
 # the cc3501e-bridge target's flags (see firmware/cc3501e/CMakeLists.txt).
-target_compile_options(simplelink_cc33xx PRIVATE -mcpu=cortex-m33 -mthumb)
+target_compile_options(simplelink_cc33xx PRIVATE
+    -mcpu=cortex-m33 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard)
